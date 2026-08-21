@@ -6,7 +6,7 @@ use axum::{
     routing::get,
 };
 use serde::Deserialize;
-//use axum_extra::extract::{CookieJar, cookie::Cookie};
+use axum_extra::extract::{CookieJar, cookie::Cookie};
 
 use crate::{
     app::AppState,
@@ -17,7 +17,7 @@ use crate::{
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        //.route("/", get(index))
+        .route("/", get(index))
         .route("/login", get(login_page).post(login))
 }
 
@@ -37,6 +37,7 @@ struct LoginForm {
 }
 async fn login(
     repository: Repository,
+    jar: CookieJar,
     Form(request): Form<LoginForm>,
 ) -> Result<impl IntoResponse, AppError> {
     let unauth_user = UnauthenticatedUser::new(request.username, request.password);
@@ -47,7 +48,14 @@ async fn login(
     };
 
    // let token = user.auth_token()?;
-   // let cookie = Cookie::build(("token", token)).http_only(true);
+    let cookie = Cookie::build(("token", token)).http_only(true);
 
-    Ok(Html(user.username().clone()))
+    Ok((jar.add(cookie), Redirect::to("/")))
+}
+
+async fn index(maybe_user: Option<User>) -> Result<Response, AppError> {
+    match maybe_user {
+        Some(user) => Ok(Html(format!("Hello, {}", user.username())).into_response()),
+        None => Ok(Redirect::to("/login").into_response()),
+    }
 }

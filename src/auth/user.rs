@@ -1,6 +1,7 @@
 use std::convert::Infallible;
 use axum::extract::FromRequestParts;
 
+use axum_extra::extract::CookieJar;
 use password_auth::VerifyError;
 use serde::{Deserialize, Serialize};
 
@@ -62,4 +63,45 @@ impl User {
     }
 
 
+}
+
+impl FromRequestParts<AppState> for User {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        _state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let jar = CookieJar::from_headers(&parts.headers);
+
+        let token = match jar.get("token") {
+            Some(token) => token.value(),
+            None => return Err(AppError::MissingAuthorize),
+        };
+
+        User::from_auth_token(token)
+    }
+}
+
+impl FromRequestParts<AppState> for Option<User> {
+    type Rejection = Infallible;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        Ok(User::from_request_parts(parts, state).await.ok())
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct UserClaims {
+    id: i64,
+    username: String,
+}
+
+impl From<User> for UserClaims {
+    fn from(User { id, username }: User) -> Self {
+        Self { id, username }
+    }
 }
