@@ -5,8 +5,14 @@ use axum_extra::extract::CookieJar;
 use password_auth::VerifyError;
 use serde::{Deserialize, Serialize};
 
+use jwt_simple::{
+    claims::Claims,
+    prelude::{Duration, HS256Key, MACLike},
+};
+
 use crate::{app::AppState, error::AppError, repository::Repository};
 
+const SECRET_KEY: &[u8] = b"im-so-secret";
 pub struct UnauthenticatedUser {
     username: String,
     password: String,

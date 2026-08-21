@@ -47,7 +47,7 @@ async fn login(
         Err(other_err) => return Err(other_err),
     };
 
-   // let token = user.auth_token()?;
+    let token = user.auth_token()?;
     let cookie = Cookie::build(("token", token)).http_only(true);
 
     Ok((jar.add(cookie), Redirect::to("/")))
